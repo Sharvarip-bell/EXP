@@ -1,0 +1,472 @@
+Basic router configuration
+First, assign IP addresses to each router's interfaces according to your topology.
+
+Example configuration for Router 1:
+
+enable
+configure terminal
+
+hostname R1
+
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ip address 10.0.0.1 255.255.255.252
+no shutdown
+exit
+
+3. Enable OSPF
+On Router 1:
+
+router ospf 1
+router-id 1.1.1.1
+network 192.168.1.0 0.0.0.255 area 0
+network 10.0.0.0 0.0.0.3 area 0
+end
+
+4. Verify OSPF
+Run these commands:
+show ip ospf neighbor
+show ip route
+show ip ospf interface
+
+ping <destination-PC-IP>
+
+Part 1 – Create the network topology
+Step 1. Open Packet Tracer
+1. Open Cisco Packet Tracer.
+2. Click File → New.
+3. You should see a blank workspace.
+Step 2. Add 7 routers
+At the bottom-left:
+1. Click Network Devices.
+2. Click Routers.
+3. Select the 2911 router.
+4. Drag 7 routers onto the workspace.
+Arrange them approximately like this:
+
+
+
+
+
+
+
+
+learningnetwork.cisco.com
+
+
+Rename them using the Config tab or CLI:
+- R1 – Left router
+- R2 – Centre-left router
+- R3 – Top router
+- R4 – Centre-right router
+- R5 – Bottom-left router
+- R6 – Bottom-right router
+- R7 – Right router
+To rename a router, click it → Config → Display Name.
+Step 3. Add 2 PCs
+1. Click End Devices.
+2. Select PC.
+3. Drag two PCs onto the workspace.
+4. Rename them PC0 and PC1.
+Your topology should have 7 routers and 2 PCs.
+Step 4. Install serial modules in routers
+Our network has multiple router-to-router connections. We'll use serial links.
+
+For each router:
+1. Click the router.
+2. Open the Physical tab.
+3. Turn the power off.
+4. Find the HWIC-2T serial module.
+5. Drag it into an empty compatible slot.
+6. Turn the power on.
+For R2 and R4, install two HWIC-2T modules because each needs four serial connections. For the other routers, one module is sufficient for this topology.
+
+
+
+
+
+
+
+
+alfreddelarosa.net
+
+
+If your router model does not support these modules, tell me before connecting anything.
+Step 5. Connect the devices
+Choose the Serial DCE cable from the Connections menu.
+
+Connect the routers as follows:
+First router	Second router
+R1	R2
+R2	R3
+R3	R4
+R2	R4
+R2	R5
+R5	R6
+R6	R4
+R4	R7
+
+Then connect:
+- PC0 to R1 using a copper straight-through cable.
+- PC1 to R7 using a copper straight-through cable.
+This gives you two alternative routes between the left and right sides of the network.
+Part 2 – IP address configuration
+Step 6. Use this IP addressing table
+Each router-to-router serial link gets its own /30 network.
+Connection	First interface IP	Second interface IP	Subnet
+R1–R2	R1: 10.0.12.1	R2: 10.0.12.2	10.0.12.0/30
+R2–R3	R2: 10.0.23.1	R3: 10.0.23.2	10.0.23.0/30
+R3–R4	R3: 10.0.34.1	R4: 10.0.34.2	10.0.34.0/30
+R2–R4	R2: 10.0.24.1	R4: 10.0.24.2	10.0.24.0/30
+R2–R5	R2: 10.0.25.1	R5: 10.0.25.2	10.0.25.0/30
+R5–R6	R5: 10.0.56.1	R6: 10.0.56.2	10.0.56.0/30
+R6–R4	R6: 10.0.64.1	R4: 10.0.64.2	10.0.64.0/30
+R4–R7	R4: 10.0.47.1	R7: 10.0.47.2	10.0.47.0/30
+
+LAN addresses:
+Device	IP address	Subnet mask	Gateway
+R1 LAN interface	192.168.1.1	255.255.255.0	—
+PC0	192.168.1.10	255.255.255.0	192.168.1.1
+R7 LAN interface	192.168.7.1	255.255.255.0	—
+PC1	192.168.7.10	255.255.255.0	192.168.7.1
+
+Part 3 – Configure routers
+Step 7. Configure R1
+Click R1 → CLI → press Enter.
+
+First, identify its interfaces:
+enable
+show ip interface brief
+
+
+Find the serial interface connected to R2 and the GigabitEthernet interface connected to PC0.
+
+For the example below, I'll assume they are Serial0/0/0 and GigabitEthernet0/0.
+enable
+configure terminal
+hostname R1
+
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+exit
+
+interface serial 0/0/0
+ip address 10.0.12.1 255.255.255.252
+clock rate 64000
+no shutdown
+exit
+
+router ospf 1
+router-id 1.1.1.1
+network 192.168.1.0 0.0.0.255 area 0
+network 10.0.12.0 0.0.0.3 area 0
+
+end
+write memory
+
+
+clock rate 64000 is needed only on the DCE end of a serial connection. If R1 is not the DCE end, omit that command.
+Step 8. Configure R2
+R2 has four serial connections.
+
+First, identify the interface names:
+enable
+show ip interface brief
+
+
+Use the interface connected to each router in the following configuration. The example assumes the four serial interfaces are Serial0/0/0 through Serial0/1/1.
+enable
+configure terminal
+hostname R2
+
+interface serial 0/0/0
+ip address 10.0.12.2 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/0/1
+ip address 10.0.23.1 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/1/0
+ip address 10.0.24.1 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/1/1
+ip address 10.0.25.1 255.255.255.252
+no shutdown
+exit
+
+router ospf 1
+router-id 2.2.2.2
+network 10.0.12.0 0.0.0.3 area 0
+network 10.0.23.0 0.0.0.3 area 0
+network 10.0.24.0 0.0.0.3 area 0
+network 10.0.25.0 0.0.0.3 area 0
+
+end
+write memory
+
+
+Step 9. Configure R3
+enable
+configure terminal
+hostname R3
+
+interface serial 0/0/0
+ip address 10.0.23.2 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/0/1
+ip address 10.0.34.1 255.255.255.252
+no shutdown
+exit
+
+router ospf 1
+router-id 3.3.3.3
+network 10.0.23.0 0.0.0.3 area 0
+network 10.0.34.0 0.0.0.3 area 0
+
+end
+write memory
+
+
+Step 10. Configure R4
+enable
+configure terminal
+hostname R4
+
+interface serial 0/0/0
+ip address 10.0.34.2 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/0/1
+ip address 10.0.24.2 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/1/0
+ip address 10.0.64.2 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/1/1
+ip address 10.0.47.1 255.255.255.252
+no shutdown
+exit
+
+router ospf 1
+router-id 4.4.4.4
+network 10.0.34.0 0.0.0.3 area 0
+network 10.0.24.0 0.0.0.3 area 0
+network 10.0.64.0 0.0.0.3 area 0
+network 10.0.47.0 0.0.0.3 area 0
+
+end
+write memory
+
+
+Step 11. Configure R5
+enable
+configure terminal
+hostname R5
+
+interface serial 0/0/0
+ip address 10.0.25.2 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/0/1
+ip address 10.0.56.1 255.255.255.252
+no shutdown
+exit
+
+router ospf 1
+router-id 5.5.5.5
+network 10.0.25.0 0.0.0.3 area 0
+network 10.0.56.0 0.0.0.3 area 0
+
+end
+write memory
+
+
+Step 12. Configure R6
+enable
+configure terminal
+hostname R6
+
+interface serial 0/0/0
+ip address 10.0.56.2 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/0/1
+ip address 10.0.64.1 255.255.255.252
+no shutdown
+exit
+
+router ospf 1
+router-id 6.6.6.6
+network 10.0.56.0 0.0.0.3 area 0
+network 10.0.64.0 0.0.0.3 area 0
+
+end
+write memory
+
+
+Step 13. Configure R7
+enable
+configure terminal
+hostname R7
+
+interface gigabitEthernet 0/0
+ip address 192.168.7.1 255.255.255.0
+no shutdown
+exit
+
+interface serial 0/0/0
+ip address 10.0.47.2 255.255.255.252
+no shutdown
+exit
+
+router ospf 1
+router-id 7.7.7.7
+network 192.168.7.0 0.0.0.255 area 0
+network 10.0.47.0 0.0.0.3 area 0
+
+end
+write memory
+
+
+Important: These serial interface names are examples. Your actual interface names depend on the slots where the modules were installed. Check show ip interface brief on each router and match the correct physical links before entering the IP commands. Also, set clock rate 64000 on the DCE end of each serial link.
+Part 4 – Configure PCs
+Step 14. Configure PC0
+1. Click PC0.
+2. Open Desktop.
+3. Click IP Configuration.
+4. Enter:
+PC0 settings
+Field	Value
+IPv4 Address	192.168.1.10
+Subnet Mask	255.255.255.0
+Default Gateway	192.168.1.1
+
+
+Step 15. Configure PC1
+Click PC1 → Desktop → IP Configuration.
+PC1 settings
+Field	Value
+IPv4 Address	192.168.7.10
+Subnet Mask	255.255.255.0
+Default Gateway	192.168.7.1
+
+
+Part 5 – Configure OSPF cost
+Step 16. Change selected interface costs
+Your assignment specifically discusses OSPF cost. OSPF selects the path with the lowest total interface cost.
+
+We'll make the direct R2–R4 path more expensive, so traffic from R2 to R4 should prefer the path through R3.
+
+On R2, find the interface connected to R4. In this example, it's Serial0/1/0:
+enable
+configure terminal
+interface serial 0/1/0
+ip ospf cost 50
+end
+
+
+On R4, find the interface connected to R2. In this example, it's Serial0/0/1:
+enable
+configure terminal
+interface serial 0/0/1
+ip ospf cost 50
+end
+
+
+The cost of the other paths remains at the default unless you change it. The preferred route should be selected according to the total OSPF cost.
+Part 6 – Verify OSPF
+Step 17. Check router neighbors
+On each router, enter:
+show ip ospf neighbor
+
+
+You should see neighboring router IDs and a FULL adjacency state for established neighbors.
+Step 18. Check routing table
+Enter:
+show ip route
+
+
+Look for routes marked with O.
+
+For example:
+O 192.168.7.0/24
+
+
+This indicates that the network was learned through OSPF.
+Step 19. Check OSPF interface cost
+show ip ospf interface
+
+
+This displays the OSPF-enabled interfaces and their costs.
+Part 7 – Test end-to-end communication
+Step 20. Ping PC1 from PC0
+1. Click PC0.
+2. Open Desktop.
+3. Open Command Prompt.
+4. Enter:
+ping 192.168.7.10
+
+
+Expected successful result
+Pinging 192.168.7.10 with 32 bytes of data:
+
+Reply from 192.168.7.10: bytes=32 time<1ms TTL=...
+Reply from 192.168.7.10: bytes=32 time<1ms TTL=...
+Reply from 192.168.7.10: bytes=32 time<1ms TTL=...
+Reply from 192.168.7.10: bytes=32 time<1ms TTL=...
+
+Ping statistics:
+    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)
+
+
+The first ping can occasionally time out while ARP resolves. Run it a second time.
+Part 8 – Save your practical
+Step 21. Save the Packet Tracer file
+Click File → Save As.
+
+Save it as:
+OSPF_Topology.pkt
+
+
+Inside your project folder, keep:
+Experiment-08-OSPF/
+    OSPF_Topology.pkt
+    Router1_Config.txt
+    Router2_Config.txt
+    Router3_Config.txt
+    Router4_Config.txt
+    Router5_Config.txt
+    Router6_Config.txt
+    Router7_Config.txt
+    Screenshots/
+
+
+Take screenshots of:
+1. Complete 7-router topology.
+2. OSPF neighbor table.
+3. OSPF routing table showing O routes.
+4. show ip ospf interface.
+5. Successful ping from PC0 to PC1.
+
+Important: Let's avoid configuration errors
+This is a large topology, and the exact serial interface names can differ based on module placement. Do not enter all the router commands blindly.
+
