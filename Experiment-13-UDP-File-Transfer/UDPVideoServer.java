@@ -3,22 +3,19 @@ import java.io.*;
 import java.net.*;
 
 public class UDPVideoServer {
-
-    public static void main(String args[]) throws Exception {
+    public static void main(String[] args) throws Exception {
 
         DatagramSocket socket = new DatagramSocket(4004);
-        byte buffer[] = new byte[65535];
+        byte[] buffer = new byte[65535];
 
         System.out.println("UDP Video Server started...");
         System.out.println("Waiting for video file...");
 
-        DatagramPacket packet =
-            new DatagramPacket(buffer, buffer.length);
-
+        // Receive file name
+        DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
         socket.receive(packet);
 
-        String fileName = new String(
-            packet.getData(), 0, packet.getLength());
+        String fileName = new String(packet.getData(), 0, packet.getLength());
 
         System.out.println("File received: " + fileName);
 
@@ -30,23 +27,20 @@ public class UDPVideoServer {
                 "ERROR: Only .mp4, .avi and .mkv files are allowed.");
         }
 
-        FileOutputStream fout =
-            new FileOutputStream("received_" + new File(fileName).getName());
+        FileOutputStream fout = new FileOutputStream("received_" + fileName);
 
+        // Receive video data
         while (true) {
-
             packet = new DatagramPacket(buffer, buffer.length);
             socket.receive(packet);
 
-            String check = new String(
-                packet.getData(), 0, packet.getLength());
+            String check = new String(packet.getData(), 0, packet.getLength());
 
             if (check.equals("EOF")) {
                 break;
             }
 
-            fout.write(packet.getData(), packet.getOffset(),
-                       packet.getLength());
+            fout.write(packet.getData(), 0, packet.getLength());
         }
 
         fout.close();
