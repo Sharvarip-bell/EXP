@@ -1,0 +1,322 @@
+Part 1 – Create the topology
+Step 1. Open Cisco Packet Tracer
+1. Open Cisco Packet Tracer.
+2. Click File → New.
+3. You should see a blank workspace.
+Step 2. Add devices
+Add these devices from the bottom panel:
+Device	Quantity	Model
+Routers	5	2911
+Switches	2	2960
+PCs	2	PC-PT
+
+Rename your routers:
+- R1 – Left
+- R2 – Top
+- R3 – Bottom-left
+- R4 – Right
+- R5 – Bottom-right
+Arrange them approximately like this:
+
+
+
+
+
+
+
+
+community.cisco.com
+
+
+Step 3. Connect the devices
+Use serial connections between routers and copper straight-through connections between PCs, switches and routers.
+
+Connect the routers like this:
+Connection	Devices
+1	R1 ↔ R2
+2	R1 ↔ R3
+3	R1 ↔ R4
+4	R2 ↔ R4
+5	R3 ↔ R5
+6	R5 ↔ R4
+
+Connect the end devices:
+- PC0 → Switch0 → R1
+- R4 → Switch1 → PC1
+For serial connections, install HWIC-2T modules in the Physical tab before connecting. R1 and R4 need two modules each; R2, R3 and R5 need one each. Power the router off before inserting a module and turn it on afterward.
+Part 2 – Assign IP addresses
+Step 4. Use this IP addressing table
+Each router-to-router connection gets a separate /30 network.
+Link	First IP	Second IP
+R1–R2	10.0.12.1	10.0.12.2
+R1–R3	10.0.13.1	10.0.13.2
+R1–R4	10.0.14.1	10.0.14.2
+R2–R4	10.0.24.1	10.0.24.2
+R3–R5	10.0.35.1	10.0.35.2
+R5–R4	10.0.45.1	10.0.45.2
+
+Subnet mask for all serial links:
+255.255.255.252
+
+
+LAN addresses:
+Device	IP address	Subnet mask	Gateway
+R1 LAN	192.168.1.1	255.255.255.0	—
+PC0	192.168.1.10	255.255.255.0	192.168.1.1
+R4 LAN	192.168.4.1	255.255.255.0	—
+PC1	192.168.4.10	255.255.255.0	192.168.4.1
+
+Part 3 – Configure router interfaces
+Step 5. Identify your interface names
+Click R1 → CLI and enter:
+enable
+show ip interface brief
+
+
+Find the serial interfaces and GigabitEthernet interface. Your interface names depend on the slots where you installed the modules.
+
+For the following examples, assume:
+- R1 serial interfaces: S0/0/0, S0/0/1, S0/1/0
+- R2 serial interfaces: S0/0/0, S0/0/1
+- R3 serial interfaces: S0/0/0, S0/0/1
+- R4 serial interfaces: S0/0/0, S0/0/1, S0/1/0
+- R5 serial interfaces: S0/0/0, S0/0/1
+Use the actual names shown on your routers if they differ.
+Step 6. Configure R1
+enable
+configure terminal
+hostname R1
+
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+exit
+
+interface serial 0/0/0
+ip address 10.0.12.1 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/0/1
+ip address 10.0.13.1 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/1/0
+ip address 10.0.14.1 255.255.255.252
+no shutdown
+exit
+
+end
+
+
+Step 7. Configure R2
+enable
+configure terminal
+hostname R2
+
+interface serial 0/0/0
+ip address 10.0.12.2 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/0/1
+ip address 10.0.24.1 255.255.255.252
+no shutdown
+exit
+
+end
+
+
+Step 8. Configure R3
+enable
+configure terminal
+hostname R3
+
+interface serial 0/0/0
+ip address 10.0.13.2 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/0/1
+ip address 10.0.35.1 255.255.255.252
+no shutdown
+exit
+
+end
+
+
+Step 9. Configure R4
+enable
+configure terminal
+hostname R4
+
+interface gigabitEthernet 0/0
+ip address 192.168.4.1 255.255.255.0
+no shutdown
+exit
+
+interface serial 0/0/0
+ip address 10.0.14.2 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/0/1
+ip address 10.0.24.2 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/1/0
+ip address 10.0.45.2 255.255.255.252
+no shutdown
+exit
+
+end
+
+
+Step 10. Configure R5
+enable
+configure terminal
+hostname R5
+
+interface serial 0/0/0
+ip address 10.0.35.2 255.255.255.252
+no shutdown
+exit
+
+interface serial 0/0/1
+ip address 10.0.45.1 255.255.255.252
+no shutdown
+exit
+
+end
+
+
+Important: On every serial link, set clock rate 64000 on the DCE side only. You can identify the DCE side by checking the cable or using show controllers serial. If the interface names differ, adjust the commands accordingly.
+Part 4 – Configure RIPv2
+This is the main part of the practical.
+Step 11. Enable RIP on R1
+enable
+configure terminal
+router rip
+version 2
+no auto-summary
+network 192.168.1.0
+network 10.0.0.0
+end
+write memory
+
+
+Step 12. Enable RIP on R2
+enable
+configure terminal
+router rip
+version 2
+no auto-summary
+network 10.0.0.0
+end
+write memory
+
+
+Step 13. Enable RIP on R3
+enable
+configure terminal
+router rip
+version 2
+no auto-summary
+network 10.0.0.0
+end
+write memory
+
+
+Step 14. Enable RIP on R4
+enable
+configure terminal
+router rip
+version 2
+no auto-summary
+network 192.168.4.0
+network 10.0.0.0
+end
+write memory
+
+
+Step 15. Enable RIP on R5
+enable
+configure terminal
+router rip
+version 2
+no auto-summary
+network 10.0.0.0
+end
+write memory
+
+
+RIPv2 now advertises the directly connected networks, and the routers can learn routes from one another.
+Part 5 – Configure PCs
+Step 16. Configure PC0
+Click PC0 → Desktop → IP Configuration.
+PC0
+Field	Value
+IPv4 Address	192.168.1.10
+Subnet Mask	255.255.255.0
+Default Gateway	192.168.1.1
+
+
+Step 17. Configure PC1
+Click PC1 → Desktop → IP Configuration.
+PC1
+Field	Value
+IPv4 Address	192.168.4.10
+Subnet Mask	255.255.255.0
+Default Gateway	192.168.4.1
+
+
+Part 6 – Verify RIP
+Step 18. Check routing protocol
+On each router, enter:
+show ip protocols
+
+
+Expected: the routing protocol should be RIP, and the version should show send and receive version 2.
+Step 19. Check routing table
+show ip route
+
+
+Look for routes beginning with R.
+
+For example:
+R 192.168.4.0/24
+
+
+This means the router learned that network through RIP.
+Step 20. Test connectivity
+Open PC0 → Desktop → Command Prompt.
+
+Enter:
+ping 192.168.4.10
+
+
+Expected result
+Reply from 192.168.4.10: bytes=32
+Reply from 192.168.4.10: bytes=32
+Reply from 192.168.4.10: bytes=32
+Reply from 192.168.4.10: bytes=32
+
+Packets: Sent = 4, Received = 4, Lost = 0
+
+
+If the first ping times out, try it once more after the routers have exchanged their RIP updates.
+Part 7 – Save your assignment
+Save the Packet Tracer file as:
+RIP_Topology.pkt
+
+
+Create this folder in your GitHub repository:
+Experiment-09-RIP/
+    RIP_Topology.pkt
+    Router1_Config.txt
+    Router2_Config.txt
+    Router3_Config.txt
+    Router4_Config.txt
+    Router5_Config.txt
