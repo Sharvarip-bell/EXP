@@ -14,26 +14,25 @@ public class CalculatorServer {
 
             Socket socket = server.accept();
 
+            System.out.println("Client connected.");
+
             BufferedReader in = new BufferedReader(
                 new InputStreamReader(socket.getInputStream()));
 
             PrintWriter out = new PrintWriter(
                 socket.getOutputStream(), true);
 
-            System.out.println("Client connected.");
-
             String request;
 
             while ((request = in.readLine()) != null) {
 
-                if (request.equalsIgnoreCase("QUIT")) {
+                if (request.equalsIgnoreCase("QUIT"))
                     break;
-                }
 
                 String result;
 
                 try {
-                    String[] p = request.trim().split("\\s+");
+                    String p[] = request.split("\\s+");
 
                     String type = p[0].toUpperCase();
                     String op = p[1].toUpperCase();
@@ -41,6 +40,7 @@ public class CalculatorServer {
                     double a = Double.parseDouble(p[2]);
                     double r;
 
+                    // Arithmetic Calculator
                     if (type.equals("A") && p.length == 4) {
 
                         double b = Double.parseDouble(p[3]);
@@ -52,39 +52,36 @@ public class CalculatorServer {
 
                             case "DIV":
                                 if (b == 0)
-                                    throw new ArithmeticException(
-                                        "Division by zero");
+                                    throw new Exception("Division by zero");
                                 r = a / b;
                                 break;
 
                             default:
-                                throw new IllegalArgumentException(
-                                    "Invalid operator");
+                                throw new Exception("Invalid operator");
                         }
+                    }
 
-                    } else if (type.equals("T") && p.length == 3) {
+                    // Trigonometric Calculator
+                    else if (type.equals("T") && p.length == 3) {
 
                         double rad = Math.toRadians(a);
 
                         switch (op) {
                             case "SIN": r = Math.sin(rad); break;
                             case "COS": r = Math.cos(rad); break;
-
                             case "TAN":
                                 if (Math.abs(Math.cos(rad)) < 1e-10)
-                                    throw new ArithmeticException(
-                                        "Tangent undefined");
+                                    throw new Exception("Tangent undefined");
                                 r = Math.tan(rad);
                                 break;
 
                             default:
-                                throw new IllegalArgumentException(
-                                    "Invalid operator");
+                                throw new Exception("Invalid operator");
                         }
+                    }
 
-                    } else {
-                        throw new IllegalArgumentException(
-                            "Invalid request");
+                    else {
+                        throw new Exception("Invalid request");
                     }
 
                     result = String.format(
@@ -99,14 +96,10 @@ public class CalculatorServer {
                 out.println(result);
             }
 
-            System.out.println("Client disconnected.");
-
-            in.close();
-            out.close();
             socket.close();
             server.close();
 
-        } catch (IOException e) {
+        } catch (Exception e) {
             System.out.println("Error: " + e.getMessage());
         }
     }

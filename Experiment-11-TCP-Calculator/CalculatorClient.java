@@ -8,7 +8,7 @@ public class CalculatorClient {
     public static void main(String[] args) {
 
         try {
-            Socket socket = new Socket("localhost", 5000);
+            Socket socket = new Socket("127.0.0.1", 5000);
 
             BufferedReader in = new BufferedReader(
                 new InputStreamReader(socket.getInputStream()));
@@ -18,34 +18,64 @@ public class CalculatorClient {
 
             Scanner sc = new Scanner(System.in);
 
-            System.out.println("Connected to calculator server.");
-            System.out.println("Arithmetic: A ADD 10 5");
-            System.out.println("Trigonometric: T SIN 30");
-            System.out.println("Type QUIT to exit.");
-
             while (true) {
 
-                System.out.print("\nEnter request: ");
-                String request = sc.nextLine();
+                System.out.println("\n1. Arithmetic Calculator");
+                System.out.println("2. Trigonometric Calculator");
+                System.out.println("3. Exit");
 
-                out.println(request);
+                System.out.print("Enter choice: ");
+                int choice = sc.nextInt();
 
-                if (request.equalsIgnoreCase("QUIT")) {
+                if (choice == 3) {
+                    out.println("QUIT");
                     break;
                 }
 
+                String request;
+
+                if (choice == 1) {
+
+                    System.out.print("Enter operator (ADD/SUB/MUL/DIV): ");
+                    String op = sc.next();
+
+                    System.out.print("Enter first number: ");
+                    double a = sc.nextDouble();
+
+                    System.out.print("Enter second number: ");
+                    double b = sc.nextDouble();
+
+                    request = "A " + op + " " + a + " " + b;
+                }
+
+                else if (choice == 2) {
+
+                    System.out.print("Enter operator (SIN/COS/TAN): ");
+                    String op = sc.next();
+
+                    System.out.print("Enter angle: ");
+                    double a = sc.nextDouble();
+
+                    request = "T " + op + " " + a;
+                }
+
+                else {
+                    System.out.println("Invalid choice");
+                    continue;
+                }
+
+                out.println(request);
+
                 String result = in.readLine();
 
-                System.out.println("Server response: " + result);
+                System.out.println(result);
             }
 
-            in.close();
-            out.close();
             socket.close();
             sc.close();
 
-        } catch (IOException e) {
-            System.out.println("Client error: " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
         }
     }
 }

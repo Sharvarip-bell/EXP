@@ -1,0 +1,270 @@
+1. Network topology
+
+
+
+
+
+
+
+
+chegg.com
+
+
+Build this exact arrangement:
+ PC0 ----\
+          Switch 1 ---- R1
+ PC1 ----/                |
+                          |
+                       R1-R2 link
+                          |
+ PC2 ----\                |
+          Switch 2 ---- R2
+ PC3 ----/                |
+                          |
+                       R2-R3 link
+                          |
+ PC4 ----\                |
+          Switch 3 ---- R3
+ PC5 ----/
+
+
+Devices to add in Packet Tracer
+Device	Quantity
+Router 2911	3
+Switch 2960	3
+PC	6
+
+Use Copper Straight-Through cables for PC-to-switch and switch-to-router connections. Use Copper Cross-Over cables for router-to-router connections.
+2. Subnetting calculation
+Given network: 192.168.1.0/24
+
+We borrow 2 bits from the host portion.
+- Number of subnets = \(2^2=4\)
+- Remaining host bits = 6
+- Usable hosts per subnet = \(2^6-2=62\)
+- New subnet mask = 255.255.255.192
+- New prefix = /26
+Subnet	Network address	Usable IP range	Broadcast
+LAN 1	192.168.1.0/26	.1 – .62	.63
+LAN 2	192.168.1.64/26	.65 – .126	.127
+LAN 3	192.168.1.128/26	.129 – .190	.191
+LAN 4	192.168.1.192/26	.193 – .254	.255
+
+We will use three of these subnets for our three LANs. The fourth remains available for future expansion.
+3. IP address allocation
+LAN 1 – Router R1
+Device	IP address	Gateway
+R1 G0/0	192.168.1.1	—
+PC0	192.168.1.2	192.168.1.1
+PC1	192.168.1.3	192.168.1.1
+
+LAN 2 – Router R2
+Device	IP address	Gateway
+R2 G0/0	192.168.1.65	—
+PC2	192.168.1.66	192.168.1.65
+PC3	192.168.1.67	192.168.1.65
+
+LAN 3 – Router R3
+Device	IP address	Gateway
+R3 G0/0	192.168.1.129	—
+PC4	192.168.1.130	192.168.1.129
+PC5	192.168.1.131	192.168.1.129
+
+All LAN devices use subnet mask 255.255.255.192.
+4. Router-to-router IP addressing
+We use separate /30 networks for point-to-point router links.
+Connection	Interface	IP address
+R1 ↔ R2	R1 G0/1	10.0.0.1
+R1 ↔ R2	R2 G0/1	10.0.0.2
+R2 ↔ R3	R2 G0/2	10.0.0.5
+R2 ↔ R3	R3 G0/1	10.0.0.6
+
+Subnet mask for both links: 255.255.255.252.
+5. Router configuration
+Router R1
+Open R1 → CLI:
+
+enable
+configure terminal
+hostname R1
+
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.192
+no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ip address 10.0.0.1 255.255.255.252
+no shutdown
+exit
+
+ip route 192.168.1.64 255.255.255.192 10.0.0.2
+ip route 192.168.1.128 255.255.255.192 10.0.0.2
+
+end
+write
+
+
+
+Router R2
+
+enable
+configure terminal
+hostname R2
+
+interface gigabitEthernet 0/0
+ip address 192.168.1.65 255.255.255.192
+no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ip address 10.0.0.2 255.255.255.252
+no shutdown
+exit
+
+interface gigabitEthernet 0/2
+ip address 10.0.0.5 255.255.255.252
+no shutdown
+exit
+
+ip route 192.168.1.0 255.255.255.192 10.0.0.1
+ip route 192.168.1.128 255.255.255.192 10.0.0.6
+
+end
+write
+
+
+
+Router R3
+
+enable
+configure terminal
+hostname R3
+
+interface gigabitEthernet 0/0
+ip address 192.168.1.129 255.255.255.192
+no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ip address 10.0.0.6 255.255.255.252
+no shutdown
+exit
+
+ip route 192.168.1.0 255.255.255.192 10.0.0.5
+ip route 192.168.1.64 255.255.255.192 10.0.0.5
+
+end
+write
+
+
+
+6. Configure all six PCs
+For each PC, open:
+
+PC → Desktop → IP Configuration → Static
+
+Enter the following details:
+PC	IPv4 address	Subnet mask	Default gateway
+PC0	192.168.1.2	255.255.255.192	192.168.1.1
+PC1	192.168.1.3	255.255.255.192	192.168.1.1
+PC2	192.168.1.66	255.255.255.192	192.168.1.65
+PC3	192.168.1.67	255.255.255.192	192.168.1.65
+PC4	192.168.1.130	255.255.255.192	192.168.1.129
+PC5	192.168.1.131	255.255.255.192	192.168.1.129
+
+7. Test the network connectivity
+Now test communication between devices in the same LAN and different LANs.
+
+Open PC0 → Desktop → Command Prompt.
+
+Test 1: Same subnet
+ping 192.168.1.3
+
+
+Test 2: Different subnet (R2 LAN)
+ping 192.168.1.66
+
+
+Test 3: Different subnet (R3 LAN)
+ping 192.168.1.130
+
+
+Test 4: Another PC in the third LAN
+ping 192.168.1.131
+
+
+
+
+
+
+
+
+
+
+medium.com
+
+
+Expected successful output:
+Pinging 192.168.1.130
+
+Reply from 192.168.1.130
+Reply from 192.168.1.130
+Reply from 192.168.1.130
+Reply from 192.168.1.130
+
+Packets: Sent = 4, Received = 4, Lost = 0
+
+
+8. Verify router configuration
+Run these commands on each router:
+show ip interface brief
+show ip route
+
+
+- show ip interface brief verifies interface status.
+- show ip route displays connected and static routes.
+- Routes marked with S are static routes.
+
+
+
+
+
+
+
+
+learningnetwork.cisco.com
+
+
+9. Simulation mode
+To demonstrate the actual movement of packets:
+1. Click Simulation in Packet Tracer.
+2. Select Add Simple PDU (envelope icon).
+3. Click PC0 as the source.
+4. Click PC4 as the destination.
+5. Click Auto Capture / Play.
+6. Observe the packet travelling through the switches and all three routers.
+
+
+
+
+
+
+
+
+medium.com
+
+
+This is a useful extra demonstration because it shows how packets travel between different subnets.
+10. Troubleshooting
+If ping fails, check:
+Problem	Solution
+Interface down	Enter no shutdown
+Wrong IP address	Check PC IP configuration
+Wrong subnet mask	Use 255.255.255.192 on LANs
+Wrong gateway	Set the router LAN interface IP
+Router link down	Check cable and interface status
+Remote LAN unreachable	Check static routes on all routers
+
+11. Result
+Subnetting was successfully implemented using Cisco Packet Tracer by dividing the 192.168.1.0/24 network into smaller /26 subnets. Three LANs were configured using three routers and switches. Static routes were configured to enable communication between different subnets. Connectivity was tested successfully using the ping command.
